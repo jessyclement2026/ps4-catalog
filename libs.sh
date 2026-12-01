@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -e
 # libs.sh — Add external static libraries here (sourced by build.sh)
 
 if [ -d "$(pwd)/ps4-payload-sdk" ]; then
@@ -19,7 +20,7 @@ echo "==> Using SDK at: $SDK"
 if [ ! -f "$SYSROOT/lib/libz.a" ]; then
   if [ ! -d "zlib-1.4" ]; then
     echo "==> Fetching zlib..."
-    [ -f zlib-1.4.tar.gz ] || wget -q https://zlib.net -O zlib-1.4.tar.gz
+    [ -f zlib-1.4.tar.gz ] || wget -q https://zlib.net/zlib-1.4.tar.gz -O zlib-1.4.tar.gz
     tar xf zlib-1.4.tar.gz
   fi
 
