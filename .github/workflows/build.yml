@@ -1,0 +1,55 @@
+name: Build PS4 Catalog Payload
+
+on:
+  push:
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bash build-essential cmake clang lld llvm xxd wget unzip
+
+      - name: Build payload via build.sh
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Upload PS4 Catalog artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps4-catalog-elf
+          path: ps4-catalog.elf
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          NOTES="PS4 Catalog $TAG — lightweight, self-contained PS4 web catalog & PKG manager payload (ps4-catalog.elf). Send via BinLoader (port 9090) and open http://<PS4_IP>:8000 (or http://127.0.0.1:8000)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release delete-asset "$TAG" ps4-catalog.elf -y || true
+            gh release edit "$TAG" --draft=false --title "PS4 Catalog $TAG" --notes "$NOTES"
+            gh release upload "$TAG" ps4-catalog.elf
+          else
+            gh release create "$TAG" ps4-catalog.elf --title "PS4 Catalog $TAG" --notes "$NOTES"
+          fi

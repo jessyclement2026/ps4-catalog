@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PS4 Catalog</title>
+  <style>
+    :root {
+      --bg: #0b0e14; --surface: #131823; --surface-hover: #1a2130; --border: #232c3d;
+      --text: #e6edf3; --muted: #8b949e; --accent: #3b82f6; --accent-hover: #2563eb;
+      --danger: #ef4444; --danger-bg: rgba(239,68,68,.12); --success: #10b981; --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
+    header { position: sticky; top: 0; z-index: 10; background: rgba(11,14,20,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 14px 24px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .topbar, .brand, .actions, .feed-bar, .controls, .statusbar { display: flex; align-items: center; gap: 8px; }
+    .topbar, .statusbar { justify-content: space-between; flex-wrap: wrap; }
+    .topbar { margin-bottom: 12px; }
+    .badge { background: rgba(139,148,158,.15); color: #8b949e; border: 1px solid #30363d; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+    h1 { font-size: 20px; }
+    button, select, input { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; outline: none; }
+    button { cursor: pointer; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    button:hover:not(:disabled) { background: var(--surface-hover); border-color: #36435c; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.danger { color: #fca5a5; border-color: rgba(239,68,68,.35); background: var(--danger-bg); }
+    .feed-bar { margin-bottom: 10px; }
+    .feed-bar input { flex: 1; font-size: 13px; font-family: ui-monospace, Menlo, monospace; }
+    .controls { flex-wrap: wrap; }
+    .search-wrap { position: relative; flex: 1 1 260px; }
+    .search-wrap input { width: 100%; padding-left: 32px; }
+    .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    main { padding: 20px 24px 48px; }
+    .statusbar { margin-bottom: 16px; font-size: 13px; color: var(--muted); }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; }
+    .dot.ok { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .dot.err { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+    #games { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+    #games.list-view { grid-template-columns: 1fr; gap: 8px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; gap: 12px; align-items: center; }
+    .card:hover { background: var(--surface-hover); border-color: #384661; }
+    .cover { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: #0d1117; border: 1px solid var(--border); flex-shrink: 0; }
+    #games.list-view .cover { width: 42px; height: 42px; }
+    .card-body { flex: 1; min-width: 0; }
+    .game-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .tag { font-size: 11px; padding: 1px 6px; border-radius: 5px; background: #1c2333; color: #9fb0c7; border: 1px solid #2b354a; font-family: ui-monospace, Menlo, monospace; }
+    .tag.reg { color: #93c5fd; border-color: rgba(59,130,246,.35); }
+    .tag.size { color: #6ee7b7; border-color: rgba(16,185,129,.3); }
+    .card-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+    #games.list-view .card-actions { flex-direction: row; }
+    button.btn-dl { background: rgba(59,130,246,.14); color: #60a5fa; border: 1px solid rgba(59,130,246,.3); padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    button.btn-dl:hover:not(:disabled) { background: var(--accent); color: #fff; }
+    button.btn-copy { padding: 5px 9px; font-size: 11px; color: var(--muted); justify-content: center; }
+    .empty { grid-column: 1 / -1; text-align: center; padding: 48px 16px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="topbar">
+        <div class="brand">
+          <h1>PS4 Catalog</h1>
+          <span id="cookieBadge" class="badge">Cookie: Checking…</span>
+          <a href="https://github.io" target="_blank" rel="noopener noreferrer" class="badge" style="color:#60a5fa; border-color:rgba(59,130,246,.35); background:rgba(59,130,246,.12); text-decoration:none;">More Tools &amp; Services ↗</a>
+        </div>
+        <div class="actions">
+          <button id="togglePkgsBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><span>/data/pkg</span></button>
+          <button id="shutdownBtn" class="danger"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg><span>Stop Payload</span></button>
+        </div>
+      </div>
+      <div class="feed-bar">
+        <input type="url" id="feedInput" placeholder="Paste catalog JSON URL (auto-loads) or type and click Load Feed">
+        <button id="loadFeedBtn" class="primary">Load Feed</button>
+        <button id="refreshFeedBtn" title="Bypass cache and re-fetch feed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>Refresh</span></button>
+        <button id="clearCacheBtn" title="Clear saved feed cache">Clear Cache</button>
+      </div>
+      <div class="feed-bar">
+        <input type="password" id="cookieInput" placeholder="Optional: Paste session Cookie string (saved to /data/ps4-catalog/cookie.txt)">
+        <button id="saveCookieBtn">Save Cookie</button>
+      </div>
+      <div class="controls">
+        <div class="search-wrap">
+          <span class="search-icon" style="display:flex;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+          <input type="search" id="searchInput" placeholder="Filter by title or CUSA ID… (press /)" autocomplete="off">
+        </div>
+        <select id="regionSelect">
+          <option value="ALL">Region: All</option>
+          <option value="USA">USA</option>
+          <option value="EUR">EUR</option>
+          <option value="JAP">JAP</option>
+          <option value="ASI">ASI</option>
+        </select>
+        <select id="sortSelect">
+          <option value="asc">Sort: Title A → Z</option>
+          <option value="desc">Sort: Title Z → A</option>
+          <option value="size_desc">Sort: Largest First</option>
+          <option value="size_asc">Sort: Smallest First</option>
+        </select>
+        <button id="viewToggle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="1"/><circle cx="3" cy="12" r="1"/><circle cx="3" cy="18" r="1"/></svg><span>List</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="pkgPanel" style="display:none; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; margin-bottom:16px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <strong style="font-size:14px;">Files in /data/pkg</strong>
+        <button id="refreshPkgsBtn" style="padding:4px 10px; font-size:12px;">Refresh</button>
+      </div>
+      <ul id="pkgList" style="list-style:none; display:flex; flex-direction:column; gap:8px;"></ul>
+    </div>
+    <div id="activeDlBar" style="display:none; align-items:center; justify-content:space-between; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:10px 14px; margin-bottom:14px;">
+      <div style="min-width:0; flex:1;">
+        <div id="activeDlTitle" style="font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+        <div id="activeDlSub" style="font-size:12px; color:var(--muted);"></div>
+      </div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button id="stopDlBtn" class="danger"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg><span>Stop</span></button>
+      </div>
+    </div>
+    <div class="statusbar">
+      <div><span id="dot" class="dot"></span><span id="status">Ready</span></div>
+      <div id="filterCount"></div>
+    </div>
+    <ul id="games"></ul>
+  </main>
+  <script>
+    let allGames = [], isListView = false, lastDlState = null;
+    const $ = id => document.getElementById(id);
+    const listEl = $('games'), statusEl = $('status'), dotEl = $('dot'), filterCountEl = $('filterCount');
+    const feedInput = $('feedInput'), loadFeedBtn = $('loadFeedBtn'), searchInput = $('searchInput');
+    const regionSelect = $('regionSelect'), sortSelect = $('sortSelect'), viewToggle = $('viewToggle');
+
+    feedInput.value = localStorage.getItem('ps4_feed_url') || '';
+
+    feedInput.addEventListener('paste', () => {
+      setTimeout(() => {
+        if (feedInput.value.trim()) loadCatalog();
+      }, 0);
+    });
+
+    const fmtBytes = b => !b ? '0 MB' : (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2)} GB` : `${(b / 1024 ** 2).toFixed(1)} MB`);
+
+    function normalize(raw) {
+      const items = Array.isArray(raw) ? raw : (raw?.DATA && typeof raw.DATA === 'object' ? Object.entries(raw.DATA).map(([url, v]) => ({ url, ...v })) : null);
+      if (!items) throw new Error('Unrecognized catalog JSON format');
+      return items.map(g => ({
+        url: g.url || '', title: g.name || g.title || g.url || '', title_id: g.title_id || '',
+        region: g.region || '', version: g.version || '', size: Number(g.size) || 0,
+        min_fw: g.min_fw || '', cover_url: g.cover_url || ''
+      }));
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+      } catch {}
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      document.execCommand('copy');
+      ta.remove();
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/status');
+        const st = await res.json();
+        lastDlState = st;
+
+        const badge = $('cookieBadge');
+        if (st.has_cookie) {
+          badge.textContent = 'Cookie: Loaded ✓';
+          badge.style.background = 'rgba(16,185,129,.16)';
+          badge.style.color = '#6ee7b7';
+          badge.style.borderColor = 'rgba(16,185,129,.35)';
+        } else {
+          badge.textContent = 'Cookie: None';
+          badge.style.background = 'rgba(239,68,68,.12)';
+          badge.style.color = '#fca5a5';
+          badge.style.borderColor = 'rgba(239,68,68,.35)';
+        }
+
+        const bar = $('activeDlBar');
+        if (st.active) {
+          bar.style.display = 'flex';
+          $('activeDlTitle').textContent = `Downloading: ${st.name}`;
+          const pct = st.total > 0 ? ` (${Math.round((st.now / st.total) * 100)}%)` : '';
+          const tot = st.total > 0 ? ` / ${fmtBytes(st.total)}` : '';
+          $('activeDlSub').textContent = `${fmtBytes(st.now)}${tot}${pct}`;
+        } else {
+          bar.style.display = 'none';
+          if (st.error) {
+            dotEl.className = 'dot err';
+            statusEl.textContent = `Download error: ${st.error}`;
+          } else if (st.file && st.now > 0 && statusEl.textContent.startsWith('Downloading')) {
+            dotEl.className = 'dot ok';
+            statusEl.textContent = `Saved: ${st.file}`;
+            if ($('pkgPanel').style.display !== 'none') loadLocalPkgs();
+          }
+        }
+      } catch {}
+    }
+
+    $('stopDlBtn').onclick = async () => {
+      if (!confirm('Stop and delete the incomplete download?')) return;
+      await fetch('/stop?mode=cancel');
+      dotEl.className = 'dot';
+      statusEl.textContent = 'Download stopped.';
+      refreshStatus();
+    };
+
+    $('saveCookieBtn').onclick = async () => {
+      const val = $('cookieInput').value.trim();
+      $('saveCookieBtn').disabled = true;
+      dotEl.className = 'dot';
+      statusEl.textContent = val ? 'Saving session cookie…' : 'Clearing session cookie…';
+      try {
+        const res = await fetch('/cookie', { method: 'POST', body: val });
+        const data = await res.json();
+        if (!res.ok || data?.error) throw new Error(data?.error || `HTTP ${res.status}`);
+        dotEl.className = 'dot ok';
+        statusEl.textContent = val ? 'Session cookie saved on PS4' : 'Session cookie cleared';
+        $('cookieInput').value = '';
+        refreshStatus();
+      } catch (err) {
+        dotEl.className = 'dot err';
+        statusEl.textContent = `Cookie error: ${err.message}`;
+      } finally {
+        $('saveCookieBtn').disabled = false;
+      }
+    };
+
+    async function downloadPkg(game, btn) {
+      if (!game.url) return;
+      btn.disabled = true;
+      dotEl.className = 'dot';
+      statusEl.textContent = `Starting ${game.title}…`;
+      try {
+        const params = new URLSearchParams({
+          url: game.url,
+          name: game.title_id || game.title || 'package'
+        });
+        const res = await fetch(`/download?${params.toString()}`);
+        const data = await res.json();
+        if (!res.ok || data?.error) throw new Error(data?.error || `HTTP ${res.status}`);
+        dotEl.className = 'dot ok';
+        statusEl.textContent = `Downloading ${game.title} in background…`;
+        refreshStatus();
+      } catch (err) {
+        dotEl.className = 'dot err';
+        statusEl.textContent = `Download error: ${err.message}`;
+      } finally {
+        setTimeout(() => { btn.disabled = false; }, 1000);
+      }
+    }
+
+    let cardNodes = [];
+
+    const coverObserver = ('IntersectionObserver' in window)
+      ? new IntersectionObserver((entries, obs) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              const img = entry.target;
+              if (img.dataset.src) {
+                img.src = img.dataset.src;
+                delete img.dataset.src;
+              }
+              obs.unobserve(img);
+            }
+          }
+        }, { rootMargin: '200px' })
+      : null;
+
+    function buildCards() {
+      const sort = sortSelect.value;
+      const sorted = [...allGames].sort((a, b) =>
+        sort === 'asc' ? a.title.localeCompare(b.title) :
+        sort === 'desc' ? b.title.localeCompare(a.title) :
+        sort === 'size_desc' ? b.size - a.size : a.size - b.size
+      );
+
+      listEl.innerHTML = '';
+      cardNodes = [];
+
+      if (!sorted.length) {
+        listEl.innerHTML = '<li class="empty">Paste a catalog JSON URL above and click Load Feed.</li>';
+        filterCountEl.textContent = '0 games';
+        return;
+      }
+
+      const emptyMsg = document.createElement('li');
+      emptyMsg.className = 'empty';
+      emptyMsg.id = 'noMatchMsg';
+      emptyMsg.style.display = 'none';
+      emptyMsg.textContent = 'No games match your filters.';
+
+      const frag = document.createDocumentFragment();
+      for (const g of sorted) {
+        const li = document.createElement('li');
+        li.className = 'card';
+        const tags = [
+          g.title_id && `<span class="tag">${g.title_id}</span>`,
+          g.region && `<span class="tag reg">${g.region}</span>`,
+          g.version && `<span class="tag">v${g.version}</span>`,
+          g.size > 0 && `<span class="tag size">${fmtBytes(g.size)}</span>`,
+          g.min_fw && `<span class="tag">FW ${g.min_fw}</span>`
+        ].filter(Boolean).join('');
+
+        li.innerHTML = `
+          ${g.cover_url ? `<img class="cover" src="${g.cover_url}" loading="lazy" onerror="this.style.display='none'">` : ''}
+          <div class="card-body">
+            <div class="game-title" title="${g.title.replace(/"/g, '&quot;')}">${g.title}</div>
+            <div class="tags">${tags}</div>
+          </div>
+          <div class="card-actions">
+            <button class="btn-dl" type="button">Download</button>
+            <button class="btn-copy" type="button">Copy Link</button>
+          </div>`;
+
+        const dlBtn = li.querySelector('.btn-dl');
+        const copyBtn = li.querySelector('.btn-copy');
+
+        dlBtn.onclick = () => downloadPkg(g, dlBtn);
+        copyBtn.onclick = async () => {
+          await copyText(g.url);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => (copyBtn.textContent = 'Copy Link'), 1200);
+        };
+
+        const imgEl = li.querySelector('img.cover');
+        if (imgEl && imgEl.dataset.src) {
+          if (coverObserver) coverObserver.observe(imgEl);
+          else imgEl.src = imgEl.dataset.src;
+        }
+
+        cardNodes.push({
+          el: li,
+          title: g.title.toLowerCase(),
+          titleId: g.title_id.toLowerCase(),
+          region: g.region
+        });
+        frag.appendChild(li);
+      }
+      frag.appendChild(emptyMsg);
+      listEl.appendChild(frag);
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = searchInput.value.trim().toLowerCase(), reg = regionSelect.value;
+      if (!allGames.length) {
+        filterCountEl.textContent = '0 games';
+        return;
+      }
+      let shown = 0;
+      for (const item of cardNodes) {
+        const match = (reg === 'ALL' || item.region === reg) && (!q || item.title.includes(q) || item.titleId.includes(q));
+        item.el.style.display = match ? '' : 'none';
+        if (match) shown++;
+      }
+      const noMatch = $('noMatchMsg');
+      if (noMatch) noMatch.style.display = shown === 0 ? '' : 'none';
+      filterCountEl.textContent = (q || reg !== 'ALL') ? `Showing ${shown} of ${allGames.length}` : `${allGames.length} games`;
+    }
+
+    async function loadLocalPkgs() {
+      const ul = $('pkgList');
+      if (!ul) return;
+      ul.innerHTML = '<li style="color:var(--muted); font-size:13px;">Loading /data/pkg…</li>';
+      try {
+        const res = await fetch('/pkgs');
+        const items = await res.json();
+        if (!items.length) {
+          ul.innerHTML = '<li style="color:var(--muted); font-size:13px;">No .pkg files found in /data/pkg.</li>';
+          return;
+        }
+        ul.innerHTML = '';
+        for (const p of items) {
+          const li = document.createElement('li');
+          li.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:10px; background:#0d1117; border:1px solid var(--border); border-radius:8px; padding:8px 12px;';
+          li.innerHTML = `
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
+              <div style="font-size:11px; color:var(--muted);">${fmtBytes(p.size)}</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button class="primary inst-btn" style="padding:5px 10px; font-size:12px;">Install</button>
+              <button class="danger del-btn" style="padding:5px 9px; font-size:12px;">Delete</button>
+            </div>`;
+
+          const instBtn = li.querySelector('.inst-btn');
+          const delBtn = li.querySelector('.del-btn');
+
+          instBtn.onclick = async () => {
+            instBtn.disabled = true;
+            instBtn.textContent = 'Installing…';
+            dotEl.className = 'dot';
+            statusEl.textContent = `Installing ${p.name}…`;
+            try {
+              const r = await fetch(`/install?file=${encodeURIComponent(p.name)}`);
+              const d = await r.json();
+              if (!r.ok || d?.error) throw new Error(d?.error || `HTTP ${r.status}`);
+              dotEl.className = 'dot ok';
+              statusEl.textContent = `Queued ${p.name} for installation (check PS4 Notifications)`;
+              instBtn.textContent = 'Queued ✓';
+            } catch (err) {
+              dotEl.className = 'dot err';
+              statusEl.textContent = `Install error: ${err.message}`;
+              instBtn.textContent = 'Install';
+              instBtn.disabled = false;
+            }
+          };
+
+          delBtn.onclick = async () => {
+            if (!confirm(`Delete ${p.name} from /data/pkg?`)) return;
+            delBtn.disabled = true;
+            await fetch(`/delete-pkg?file=${encodeURIComponent(p.name)}`);
+            loadLocalPkgs();
+          };
+
+          ul.appendChild(li);
+        }
+      } catch (err) {
+        ul.innerHTML = `<li style="color:#fca5a5; font-size:13px;">Error: ${err.message}</li>`;
+      }
+    }
+
+    if ($('togglePkgsBtn')) {
+      $('togglePkgsBtn').onclick = () => {
+        const panel = $('pkgPanel');
+        if (!panel) return;
+        const isHidden = getComputedStyle(panel).display === 'none';
+        panel.style.display = isHidden ? 'block' : 'none';
+        if (isHidden) loadLocalPkgs();
+      };
+    }
+    if ($('refreshPkgsBtn')) $('refreshPkgsBtn').onclick = loadLocalPkgs;
+
+    async function loadCatalog(customUrl, forceRefresh = false) {
+      const targetUrl = (customUrl || feedInput.value).trim();
+      if (!targetUrl) { buildCards(); return; }
+
+      feedInput.value = targetUrl;
+      localStorage.setItem('ps4_feed_url', targetUrl);
+      const cacheKey = 'ps4_feed_cache_' + targetUrl;
+
+      if (!forceRefresh) {
+        try {
+          const cached = localStorage.getItem(cacheKey);
+          if (cached) {
+            allGames = JSON.parse(cached);
+            dotEl.className = 'dot ok';
+            statusEl.textContent = `Loaded from browser cache • ${allGames.length} games (click ↻ Refresh for latest)`;
+            buildCards();
+            return;
+          }
+        } catch {}
+      }
+
+      dotEl.className = 'dot';
+      statusEl.textContent = forceRefresh ? 'Refreshing feed…' : 'Loading feed…';
+      loadFeedBtn.disabled = true;
+      $('refreshFeedBtn').disabled = true;
+
+      try {
+        let data, via = 'PS4 cURL';
+        try {
+          const qUrl = `/games?url=${encodeURIComponent(targetUrl)}${forceRefresh ? '&refresh=1' : ''}`;
+          const res = await fetch(qUrl);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+          if (data?.error) throw new Error(data.error);
+        } catch {
+          via = 'Browser Session';
+          const res = await fetch(targetUrl, { credentials: 'include', cache: forceRefresh ? 'reload' : 'default' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+        }
+
+        allGames = normalize(data);
+        try { localStorage.setItem(cacheKey, JSON.stringify(allGames)); } catch {}
+        dotEl.className = 'dot ok';
+        statusEl.textContent = `Connected (${via}) • ${allGames.length} games loaded`;
+        buildCards();
+      } catch (err) {
+        dotEl.className = 'dot err';
+        statusEl.textContent = `Error: ${err.message}`;
+        listEl.innerHTML = '';
+      } finally {
+        loadFeedBtn.disabled = false;
+        $('refreshFeedBtn').disabled = false;
+      }
+    }
+
+    $('clearCacheBtn').onclick = async () => {
+      for (const k of Object.keys(localStorage)) {
+        if (k.startsWith('ps4_feed_')) localStorage.removeItem(k);
+      }
+      try { await fetch('/clear-cache'); } catch {}
+      feedInput.value = '';
+      allGames = [];
+      buildCards();
+      dotEl.className = 'dot';
+      statusEl.textContent = 'Feed cache cleared.';
+    };
+
+    loadFeedBtn.onclick = () => loadCatalog();
+    $('refreshFeedBtn').onclick = () => loadCatalog(null, true);
+    feedInput.onkeydown = e => { if (e.key === 'Enter') loadCatalog(); };
+    searchInput.oninput = () => {
+      const val = searchInput.value.trim();
+      if (/^https?:\/\/\S+$/i.test(val)) { searchInput.value = ''; loadCatalog(val); return; }
+      applyFilters();
+    };
+    regionSelect.onchange = applyFilters;
+    sortSelect.onchange = buildCards;
+    viewToggle.onclick = () => {
+      isListView = !isListView;
+      listEl.classList.toggle('list-view', isListView);
+      viewToggle.innerHTML = isListView ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Grid</span>' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="1"/><circle cx="3" cy="12" r="1"/><circle cx="3" cy="18" r="1"/></svg><span>List</span>';
+    };
+    $('shutdownBtn').onclick = async () => {
+      if (!confirm('Shut down the PS4 payload server?')) return;
+      $('shutdownBtn').disabled = true;
+      dotEl.className = 'dot err';
+      statusEl.textContent = 'Stopping payload…';
+      try { await fetch(`${location.protocol}//${location.hostname}:8001`, { mode: 'no-cors' }); } catch {}
+      statusEl.textContent = 'Payload stopped.';
+    };
+    document.addEventListener('keydown', e => {
+      if (e.key === '/' && document.activeElement !== searchInput && document.activeElement !== feedInput) {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    refreshStatus();
+    setInterval(refreshStatus, 1200);
+    loadCatalog();
+  </script>
+</body>
+</html>
