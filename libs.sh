@@ -24,23 +24,16 @@ if [ ! -f "$SYSROOT/lib/libz.a" ]; then
   fi
 
   echo "==> Building zlib..."
-  rm -rf zlib-1.4/build
-
-  cmake -S zlib-1.4 -B zlib-1.4/build \
-    -DCMAKE_SYSTEM_NAME=Generic \
-    -DCMAKE_SYSTEM_PROCESSOR=x86_64 \
-    -DCMAKE_C_COMPILER="$SDK/bin/orbis-clang" \
-    -DCMAKE_AR="$SDK/bin/orbis-ar" \
-    -DCMAKE_RANLIB="$SDK/bin/orbis-ranlib" \
-    -DCMAKE_SYSROOT="$SYSROOT" \
-    -DCMAKE_C_FLAGS="-O2 -fPIC -ffreestanding -fno-builtin -I$SYSROOT/include" \
-    -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-    -DBUILD_SHARED_LIBS=OFF \
-    -DZLIB_BUILD_EXAMPLES=OFF \
-    -DCMAKE_INSTALL_PREFIX="$SYSROOT"
-
-  cmake --build zlib-1.4/build -j$(nproc)
-  cmake --install zlib-1.4/build
+  mkdir -p "$SYSROOT/include" "$SYSROOT/lib"
+  (
+    cd zlib-1.4
+    cp -f zlib.h zconf.h "$SYSROOT/include/"
+    for f in adler32.c compress.c crc32.c deflate.c gzclose.c gzlib.c gzread.c gzwrite.c infback.c inffast.c inflate.c inftrees.c trees.c uncompr.c zutil.c; do
+      "$SDK/bin/orbis-clang" -O2 -fPIC -ffreestanding -fno-builtin -DZ_HAVE_UNISTD_H -I. -I"$SYSROOT/include" -c "$f" -o "${f%.c}.o"
+    done
+    "$SDK/bin/orbis-ar" rcs "$SYSROOT/lib/libz.a" *.o
+    "$SDK/bin/orbis-ranlib" "$SYSROOT/lib/libz.a"
+  )
 fi
 
 # 2. Fetch and build mbedTLS (v3.6 LTS) if not already installed
