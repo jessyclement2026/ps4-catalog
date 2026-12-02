@@ -2,6 +2,12 @@
 
 A lightweight, self-contained PS4 web catalog payload written in C (`ps4-payload-sdk`). It embeds its entire dark-mode web UI inside a single `.elf` binary, allowing you to load custom `GAMES.json` feeds, cache catalogs locally, save session cookies for authenticated downloads, download `.pkg` files directly to `/data/pkg` in the background, and queue them for installation on your PS4.
 
+## Screenshots
+
+| Catalog Grid & Search | Session Cookie & Filters | `/data/pkg` Local Manager |
+| :---: | :---: | :---: |
+| ![Catalog Grid](1.png) | ![Session Cookie & Filters](2.png) | ![Local Package Manager](3.png) |
+
 ## Features
 
 - **Bring-Your-Own `GAMES.json` Feed Loader & Caching**:

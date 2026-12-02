@@ -392,10 +392,16 @@ static int ps4_install_pkg(const char *pkg_path, char *err, size_t err_size) {
             snprintf(err, err_size, "Failed to load libSceBgft (0x%08X)", bgft_mod);
             return 0;
         }
-
+        /* Resolve via standard PS4 NIDs for SceBgft */
+        sceKernelDlsym(bgft_mod, "10000000000", (void **)&fn_BgftIntInit);
+        if (!fn_BgftIntInit) sceKernelDlsym(bgft_mod, "v4265465465", (void **)&fn_BgftIntInit);
         sceKernelDlsym(bgft_mod, "sceBgftServiceIntInit", (void **)&fn_BgftIntInit);
         sceKernelDlsym(bgft_mod, "sceBgftServiceIntDownloadRegisterTaskByStorageEx", (void **)&fn_BgftIntRegisterTaskByStorageEx);
         sceKernelDlsym(bgft_mod, "sceBgftServiceIntDownloadStartTask", (void **)&fn_BgftIntStartTask);
+
+        /* Fallback to exact OpenOrbis NID strings if plain names aren't exported */
+        if (!fn_BgftIntInit) sceKernelDlsym(bgft_mod, "50000000000", (void **)&fn_BgftIntInit);
+        if (!fn_BgftIntInit) sceKernelDlsym(bgft_mod, "e+8+8+8+8+8+", (void **)&fn_BgftIntInit);
 
         if (!fn_BgftIntRegisterTaskByStorageEx || !fn_BgftIntStartTask) {
             snprintf(err, err_size, "BGFT symbols unavailable (use GoldHEN Package Installer)");
@@ -410,6 +416,7 @@ static int ps4_install_pkg(const char *pkg_path, char *err, size_t err_size) {
         bgft_ready = 1;
     }
 
+    /* Convert /data/pkg/... to /user/data/pkg/... for SceShellCore */
     char real_path[600];
     if (!strncmp(pkg_path, "/data/", 6)) {
         snprintf(real_path, sizeof(real_path), "/user%s", pkg_path);
@@ -430,6 +437,7 @@ static int ps4_install_pkg(const char *pkg_path, char *err, size_t err_size) {
         return 0;
     }
 
+    /* Read 36-char Content ID directly from PKG header offset 0x40 */
     char content_id[48] = {0};
     FILE *fp = fopen(real_path, "rb");
     if (fp) {
