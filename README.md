@@ -87,12 +87,6 @@ This project is strictly a **user-supplied JSON catalog viewer, local HTTP serve
 
 ---
 
-## Credits & License
-- **SDK:** [ps4-payload-dev / ps4-payload-sdk](https://github.com/ps4-payload-dev/sdk).
-- **License:** **GPL-3.0-or-later**
-
----
-
 ## Support / Donations
 
 If **PS4 Catalog** helped you organize and manage your custom feeds and you'd like to support further PS4 homebrew development:
